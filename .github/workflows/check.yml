@@ -26,7 +26,7 @@ jobs:
       - name: Installazione
         run: npm install --ignore-scripts
       - name: Browser
-        run: npx playwright install --with-deps chromium
+        run: google-chrome --version
       - name: Test classificazione
         run: node --test
       - name: Controllo disponibilita
