@@ -70,6 +70,25 @@ async function check() {
     result.error = error.message;
     result.pageTitle = await page?.title().catch(() => '');
     result.pageText = (await page?.locator('body').innerText({ timeout: 5000 }).catch(() => '') || '').slice(0,2000);
+    if (page) {
+      try {
+        const resaleUrl = 'https://www.fansale.it/detailSearch.htm?affiliate=FIT&language=it&mobile=true&name=22simba&evId=22409137&minPrice=0.0&vrid=1523495&tab=false';
+        const response = await page.goto(resaleUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        const text = await page.locator('body').innerText();
+        const offers = await page.locator('a[href]').evaluateAll(links => links.map(link => {
+          const text = link.innerText.replace(/\s+/g, ' ').trim();
+          const match = text.match(/(\d+)\s+bigliett[oi]\s+disponibil[ei]/i);
+          return { text, quantity: match ? Number(match[1]) : 0, url: link.href };
+        }).filter(offer => offer.quantity > 0));
+        result.resale = /\d+\s+bigliett[oi]\s+disponibil[ei]/i.test(text) && !offers.length
+          ? { status: 'unknown', reason: 'Offerte visibili, struttura da verificare' }
+          : resaleStatus({ loaded: response?.ok(), text, offers });
+        result.resalePageTitle = await page.title();
+        if (result.resale.status === 'unknown') result.resalePageText = text.slice(0,1000);
+      } catch (resaleError) {
+        result.resale = { status: 'unknown', reason: resaleError.message };
+      }
+    }
   } finally {
     await browser?.close().catch(() => {});
   }
