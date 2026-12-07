@@ -17,11 +17,11 @@ async function check() {
   const result = { checkedAt: new Date().toISOString(), url: URL, target: TARGET,
     primary: { status: 'unknown', reason: 'Controllo non completato' },
     resale: { status: 'unknown', reason: 'Controllo non completato' } };
-  let browser;
+  let browser; let page;
   try {
     const { chromium } = await import('playwright');
     browser = await chromium.launch({ channel: 'chrome', headless: false, chromiumSandbox: true });
-    const page = await browser.newPage({ locale: 'it-IT' });
+    page = await browser.newPage({ locale: 'it-IT' });
     page.setDefaultTimeout(15_000);
     const response = await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     if (!response?.ok()) throw new Error(`TicketOne HTTP ${response?.status() ?? 'nessuna risposta'}`);
@@ -68,6 +68,8 @@ async function check() {
     }
   } catch (error) {
     result.error = error.message;
+    result.pageTitle = await page?.title().catch(() => '');
+    result.pageText = (await page?.locator('body').innerText({ timeout: 5000 }).catch(() => '') || '').slice(0,2000);
   } finally {
     await browser?.close().catch(() => {});
   }
