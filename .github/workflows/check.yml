@@ -1,0 +1,51 @@
+name: Controllo VIP 22simba
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '2-59/5 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ticket-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Installazione
+        run: npm install --ignore-scripts
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+      - name: Test classificazione
+        run: node --test
+      - name: Controllo disponibilita
+        run: node monitor.mjs --once --record-only
+      - name: Salvataggio esito nella pagina del controllo
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import { readFile, appendFile } from 'node:fs/promises';
+          const output = process.env.GITHUB_STEP_SUMMARY;
+          try {
+            const result = JSON.parse(await readFile('data/latest.json', 'utf8'));
+            const labels = { available: 'BIGLIETTO VIP RILEVATO', unavailable: 'Nessun VIP disponibile', unknown: 'CONTROLLO INCOMPLETO' };
+            const summary = '# ' + labels[result.status] + '\n\n'
+              + 'Ora del controllo: ' + result.checkedAt + ' (UTC)\n\n'
+              + '[Apri TicketOne](' + result.url + ')\n\n'
+              + '```json\n' + JSON.stringify(result, null, 2) + '\n```\n';
+            await appendFile(output, summary);
+          } catch (error) {
+            await appendFile(output, '# CONTROLLO NON ESEGUITO\n\nVerificare il log del programma.\n');
+          }
+          JS
