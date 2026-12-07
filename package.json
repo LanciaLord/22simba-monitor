@@ -1,0 +1,11 @@
+{
+  "name": "22simba-monitor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node monitor.mjs --once",
+    "start": "node monitor.mjs"
+  },
+  "dependencies": { "playwright": "1.64.1" }
+}
