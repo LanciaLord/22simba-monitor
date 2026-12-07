@@ -20,7 +20,7 @@ async function check() {
   let browser;
   try {
     const { chromium } = await import('playwright');
-    browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true });
+    browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true, args: ['--disable-http2'] });
     const page = await browser.newPage({ locale: 'it-IT' });
     page.setDefaultTimeout(15_000);
     const response = await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 45_000 });
